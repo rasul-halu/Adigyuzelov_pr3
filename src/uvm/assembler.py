@@ -10,7 +10,7 @@ import json
 import sys
 
 from uvm.errors import AssemblerError
-from uvm.isa import BY_MNEMONIC, Instruction
+from uvm.isa import BY_MNEMONIC, Instruction, encode, format_bytes
 
 COMMENT_KEY = "comment"
 OP_KEY = "op"
@@ -78,6 +78,23 @@ def parse_program(text):
     return [parse_command(index, item) for index, item in enumerate(data)]
 
 
+def assemble(program):
+    """Переводит список команд IR в машинный код (``bytes``)."""
+    return b"".join(encode(instr) for instr in program)
+
+
+def assemble_file(source_path, output_path):
+    """Ассемблирует файл и записывает двоичный результат.
+
+    :returns: список команд IR ассемблированной программы.
+    """
+    with open(source_path, encoding="utf-8") as source:
+        program = parse_program(source.read())
+    with open(output_path, "wb") as output:
+        output.write(assemble(program))
+    return program
+
+
 def build_arg_parser():
     """Создаёт разборщик аргументов командной строки ассемблера."""
     parser = argparse.ArgumentParser(
@@ -95,14 +112,14 @@ def main(argv=None):
     """Точка входа ассемблера. Возвращает код завершения."""
     args = build_arg_parser().parse_args(argv)
     try:
-        with open(args.source, encoding="utf-8") as source:
-            program = parse_program(source.read())
+        program = assemble_file(args.source, args.output)
     except (OSError, AssemblerError) as exc:
         print(f"Ошибка: {exc}", file=sys.stderr)
         return EXIT_ERROR
     if args.test:
         for instr in program:
-            print(instr.describe())
+            print(format_bytes(encode(instr)))
+    print(f"Ассемблировано команд: {len(program)}")
     return EXIT_OK
 
 

@@ -5,7 +5,13 @@ import pathlib
 
 import pytest
 
-from uvm.assembler import EXIT_ERROR, EXIT_OK, main, parse_program
+from uvm.assembler import (
+    EXIT_ERROR,
+    EXIT_OK,
+    assemble,
+    main,
+    parse_program,
+)
 from uvm.errors import AssemblerError
 from uvm.isa import DIV, LOAD, READ, WRITE, Instruction
 
@@ -16,6 +22,9 @@ SPEC_FIELDS = [
     {"A": 1, "B": 716},
     {"A": 3, "B": 784},
 ]
+SPEC_BYTES = bytes(
+    [0x02, 0x1C, 0x06, 0x61, 0x16, 0x00, 0x83, 0x18, 0x00]
+)
 
 
 def test_spec_program_fields():
@@ -103,13 +112,33 @@ def test_error_has_command_number():
     assert "команда №2" in str(info.value)
 
 
-def test_cli_test_mode_prints_fields(tmp_path, capsys):
-    """Режим тестирования выводит поля команд."""
+def test_assemble_spec_program():
+    """Машинный код программы совпадает с байтами из спецификации."""
+    text = (ROOT / "programs" / "spec_test.json").read_text(encoding="utf-8")
+    assert assemble(parse_program(text)) == SPEC_BYTES
+
+
+def test_cli_writes_binary(tmp_path, capsys):
+    """Ассемблер записывает двоичный файл и выводит число команд."""
+    output = tmp_path / "spec.bin"
+    code = main([str(ROOT / "programs" / "spec_test.json"), str(output)])
+    assert code == EXIT_OK
+    assert output.read_bytes() == SPEC_BYTES
+    assert capsys.readouterr().out == "Ассемблировано команд: 4\n"
+
+
+def test_cli_test_mode_prints_bytes(tmp_path, capsys):
+    """Режим тестирования выводит байты каждой команды."""
     source = ROOT / "programs" / "spec_test.json"
     code = main([str(source), str(tmp_path / "out.bin"), "--test"])
-    lines = capsys.readouterr().out.splitlines()
     assert code == EXIT_OK
-    assert lines == ["A=2, B=896", "A=6", "A=1, B=716", "A=3, B=784"]
+    assert capsys.readouterr().out.splitlines() == [
+        "0x02, 0x1C",
+        "0x06",
+        "0x61, 0x16, 0x00",
+        "0x83, 0x18, 0x00",
+        "Ассемблировано команд: 4",
+    ]
 
 
 def test_cli_reports_errors(tmp_path, capsys):

@@ -10,6 +10,7 @@ from typing import Optional
 
 OPCODE_BITS = 3
 OPCODE_MASK = (1 << OPCODE_BITS) - 1
+BYTE_ORDER = "little"
 
 
 @dataclass(frozen=True)
@@ -67,3 +68,17 @@ class Instruction:
     def describe(self):
         """Текст полей как в спецификации, например ``A=2, B=896``."""
         return ", ".join(f"{key}={val}" for key, val in self.fields().items())
+
+
+def encode(instr):
+    """Кодирует команду в байты: A в битах 0—2, B начиная с бита 3.
+
+    Байты записываются в порядке от младшего к старшему.
+    """
+    word = (instr.operand << OPCODE_BITS) | instr.fmt.opcode
+    return word.to_bytes(instr.fmt.size, BYTE_ORDER)
+
+
+def format_bytes(data):
+    """Форматирует байты как в спецификации: ``0x02, 0x1C``."""
+    return ", ".join(f"0x{byte:02X}" for byte in data)
