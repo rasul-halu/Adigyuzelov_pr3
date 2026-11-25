@@ -13,7 +13,7 @@ from uvm.assembler import (
     parse_program,
 )
 from uvm.errors import AssemblerError
-from uvm.isa import DIV, LOAD, READ, WRITE, Instruction
+from uvm.isa import BY_OPCODE, DIV, LOAD, READ, WRITE, Instruction
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 SPEC_FIELDS = [
@@ -76,7 +76,7 @@ def test_comment_is_ignored():
 )
 def test_operand_bounds_accepted(item):
     """Граничные значения поля B допустимы."""
-    assert len(parse_program(json.dumps([item]))) == 1
+    assert parse_program(json.dumps([item]))[0].fields()["A"] in BY_OPCODE
 
 
 @pytest.mark.parametrize(
