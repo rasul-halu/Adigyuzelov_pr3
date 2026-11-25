@@ -1,0 +1,41 @@
+# Служебные файлы Python
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Виртуальные окружения
+.venv/
+venv/
+env/
+
+# Артефакты сборки
+build/
+dist/
+*.egg-info/
+
+# Архивы и бинарные файлы
+*.zip
+*.tar
+*.tar.gz
+*.rar
+*.7z
+*.exe
+*.dll
+*.so
+
+# Настройки редакторов
+.idea/
+.vscode/
+*.swp
+*.swo
+.DS_Store
+Thumbs.db
+
+# Результаты ассемблирования и дампы памяти
+*.bin
+out/

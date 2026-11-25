@@ -1,0 +1,9 @@
+[project]
+name = "uvm"
+version = "1.0.0"
+description = "Ассемблер и интерпретатор учебной виртуальной машины (вариант 1)"
+requires-python = ">=3.9"
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]
