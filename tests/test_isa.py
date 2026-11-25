@@ -2,7 +2,16 @@
 
 import pytest
 
-from uvm.isa import DIV, LOAD, READ, WRITE, Instruction, encode, format_bytes
+from uvm.isa import (
+    DIV,
+    LOAD,
+    READ,
+    WRITE,
+    Instruction,
+    decode,
+    encode,
+    format_bytes,
+)
 
 
 @pytest.mark.parametrize(
@@ -42,3 +51,25 @@ def test_sizes():
 def test_format_bytes():
     """Байты выводятся в шестнадцатеричном виде как в спецификации."""
     assert format_bytes(bytes([0x61, 0x16, 0x00])) == "0x61, 0x16, 0x00"
+
+
+@pytest.mark.parametrize(
+    "instr",
+    [
+        Instruction(LOAD, 896),
+        Instruction(READ),
+        Instruction(WRITE, 716),
+        Instruction(DIV, 784),
+        Instruction(LOAD, 8191),
+        Instruction(WRITE, 16383),
+    ],
+)
+def test_decode_roundtrip(instr):
+    """Декодирование обращает кодирование."""
+    assert decode(encode(instr), 0) == instr
+
+
+def test_decode_at_offset():
+    """Команда декодируется с произвольного смещения."""
+    code = encode(Instruction(READ)) + encode(Instruction(DIV, 784))
+    assert decode(code, READ.size) == Instruction(DIV, 784)

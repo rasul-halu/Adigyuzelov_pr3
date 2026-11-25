@@ -8,6 +8,8 @@
 from dataclasses import dataclass
 from typing import Optional
 
+from uvm.errors import MachineError
+
 OPCODE_BITS = 3
 OPCODE_MASK = (1 << OPCODE_BITS) - 1
 BYTE_ORDER = "little"
@@ -82,3 +84,29 @@ def encode(instr):
 def format_bytes(data):
     """Форматирует байты как в спецификации: ``0x02, 0x1C``."""
     return ", ".join(f"0x{byte:02X}" for byte in data)
+
+
+def decode(code, offset):
+    """Декодирует команду, начинающуюся с байта ``offset`` в ``code``.
+
+    :raises MachineError: неизвестный код операции, обрезанная команда
+        или ненулевые неиспользуемые биты.
+    """
+    opcode = code[offset] & OPCODE_MASK
+    fmt = BY_OPCODE.get(opcode)
+    if fmt is None:
+        raise MachineError(
+            f"адрес {offset}: неизвестный код операции {opcode}"
+        )
+    end = offset + fmt.size
+    if end > len(code):
+        raise MachineError(
+            f"адрес {offset}: команда «{fmt.mnemonic}» обрезана"
+        )
+    operand = int.from_bytes(code[offset:end], BYTE_ORDER) >> OPCODE_BITS
+    if operand >= fmt.operand_limit:
+        raise MachineError(
+            f"адрес {offset}: ненулевые неиспользуемые биты "
+            f"в команде «{fmt.mnemonic}»"
+        )
+    return Instruction(fmt, operand)
