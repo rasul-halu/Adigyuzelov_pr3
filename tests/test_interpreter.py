@@ -154,3 +154,43 @@ def test_cli_errors(tmp_path, capsys):
     binary.write_bytes(b"")
     assert main([str(binary), dump, "5-1"]) == EXIT_ERROR
     assert "Ошибка" in capsys.readouterr().err
+
+
+DIV_EXPECTED = {10: 100, 11: 1, 12: 0, 13: 8191, 14: 333, 15: 0}
+DIVIDEND = 1000
+DIVISOR = 7
+
+
+def test_div_program():
+    """Тестовая программа деления сохраняет верные частные в память."""
+    machine = machine_for((PROGRAMS / "div_test.json").read_text("utf-8"))
+    for address, expected in DIV_EXPECTED.items():
+        assert machine.data[address] == expected
+
+
+def test_div_semantics():
+    """память[B] ← память[B] // аккумулятор, аккумулятор не меняется."""
+    machine = machine_for(
+        f'[{{"op": "load", "value": {DIVIDEND}}},'
+        f' {{"op": "write", "address": {ADDRESS}}},'
+        f' {{"op": "load", "value": {DIVISOR}}},'
+        f' {{"op": "div", "address": {ADDRESS}}}]'
+    )
+    assert machine.data[ADDRESS] == DIVIDEND // DIVISOR
+    assert machine.acc == DIVISOR
+
+
+def test_div_by_zero():
+    """Деление на ноль (аккумулятор = 0) — ошибка выполнения."""
+    with pytest.raises(MachineError, match="деление на ноль"):
+        machine_for('[{"op": "div", "address": 3}]')
+
+
+def test_spec_program_needs_nonzero_divisor():
+    """В программе тестов спецификации делитель (аккумулятор) — ноль.
+
+    load 896; read читает ячейку 896 (там 0), поэтому div по адресу 784
+    делит на ноль. Это ожидаемая ошибка выполнения.
+    """
+    with pytest.raises(MachineError, match="деление на ноль"):
+        machine_for((PROGRAMS / "spec_test.json").read_text("utf-8"))

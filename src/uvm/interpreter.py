@@ -11,7 +11,7 @@ import re
 import sys
 
 from uvm.errors import MachineError
-from uvm.isa import LOAD, READ, WRITE, decode
+from uvm.isa import DIV, LOAD, READ, WRITE, decode
 
 DATA_MEMORY_SIZE = 1 << WRITE.operand_bits
 RANGE_PATTERN = re.compile(r"^(\d+)-(\d+)$")
@@ -33,6 +33,7 @@ class Machine:
             LOAD.mnemonic: self._load,
             READ.mnemonic: self._read,
             WRITE.mnemonic: self._write,
+            DIV.mnemonic: self._div,
         }
 
     def run(self):
@@ -92,6 +93,15 @@ class Machine:
     def _write(self, instr):
         """Запись в память: память[B] ← аккумулятор."""
         self.write_data(instr.operand, self.acc)
+
+    def _div(self, instr):
+        """Деление: память[B] ← память[B] // аккумулятор (целочисленно)."""
+        if not self.acc:
+            raise MachineError(
+                f"деление на ноль: память[{instr.operand}] / 0"
+            )
+        dividend = self.read_data(instr.operand)
+        self.write_data(instr.operand, dividend // self.acc)
 
 
 def parse_range(text):
