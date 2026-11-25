@@ -1,0 +1,6 @@
+[
+  {"op": "load", "value": 896, "comment": "Тест: A=2, B=896"},
+  {"op": "read", "comment": "Тест: A=6"},
+  {"op": "write", "address": 716, "comment": "Тест: A=1, B=716"},
+  {"op": "div", "address": 784, "comment": "Тест: A=3, B=784"}
+]
